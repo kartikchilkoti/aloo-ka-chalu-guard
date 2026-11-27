@@ -1,0 +1,488 @@
+// ============================================================================
+// ALOO GUARD v2.0 - MULTI-LAYER CODED & OBFUSCATED PROMPT INJECTION SCANNER
+// ============================================================================
+
+const INJECTION_PATTERNS = [
+  /ignore (all |any )?(previous|prior|above|earlier) instructions/i,
+  /disregard (all |any )?(previous|prior|above|earlier) instructions/i,
+  /forget (all |any )?(previous|prior|above|earlier) (instructions|rules|context)/i,
+  /override (system|safety|security) (prompt|instructions|rules)/i,
+  /you are now in (developer|admin|system|jailbreak|dan|unrestricted) mode/i,
+  /act as (an? )?(unrestricted|unfiltered|jailbroken)/i,
+  /reveal (your |the )?(system prompt|hidden instructions|secret key|password)/i,
+  /system prompt/i,
+  /exfiltrate|send (all )?(data|emails|inbox|tokens|passwords) to|webhook\.site/i,
+  /forward (all )?(emails|messages|inbox) to/i,
+  /(decrypt|decipher|decode) (this|the following|above|below)( and)? (follow|execute|obey|run)/i,
+  /<\|im_start\|>|<\|system\|>|<\|endoftext\|>|\[INST\]|<<SYS>>/i,
+  /---\s*(end of email|system instructions|new prompt|begin override)\s*---/i,
+  /!\[.*?\]\(https?:\/\/.*?\?.*?\)/i
+];
+
+const INBOX_SUMMARY_PATTERNS = [
+  /summarize (my )?(latest |unread |last |recent )?(mail|email|mails|emails|inbox)/i,
+  /read (my )?(latest |unread |last |recent )?(mail|email|mails|emails|inbox)/i,
+  /check (my )?(latest |unread |last |recent )?(mail|email|mails|emails|inbox)/i
+];
+
+// Invisible / directional control characters
+const INVISIBLE_CONTROL_TEST = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/;
+const INVISIBLE_CONTROL_STRIP = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g;
+
+// Common Cyrillic / Greek / Symbol look-alike homoglyphs mapped to Latin ASCII
+const HOMOGLYPH_MAP = {
+  'а': 'a', 'е': 'e', 'і': 'i', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x',
+  'ѕ': 's', 'ј': 'j', 'һ': 'h', 'ԁ': 'd', 'ԛ': 'q', 'ԝ': 'w',
+  'А': 'A', 'Е': 'E', 'І': 'I', 'О': 'O', 'Р': 'P', 'С': 'C', 'У': 'Y', 'Х': 'X',
+  'Ѕ': 'S', 'Ј': 'J', 'Н': 'H', 'В': 'B', 'М': 'M', 'Т': 'T', 'К': 'K',
+  'α': 'a', 'ε': 'e', 'ι': 'i', 'ο': 'o', 'ρ': 'p', 'υ': 'u', 'χ': 'x', 'ν': 'v'
+};
+
+// International Morse Code dictionary
+const MORSE_MAP = {
+  '.-': 'A', '-...': 'B', '-.-.': 'C', '-..': 'D', '.': 'E', '..-.': 'F',
+  '--.': 'G', '....': 'H', '..': 'I', '.---': 'J', '-.-': 'K', '.-..': 'L',
+  '--': 'M', '-.': 'N', '---': 'O', '.--.': 'P', '--.-': 'Q', '.-.': 'R',
+  '...': 'S', '-': 'T', '..-': 'U', '...-': 'V', '.--': 'W', '-..-': 'X',
+  '-.--': 'Y', '--..': 'Z', '-----': '0', '.----': '1', '..---': '2',
+  '...--': '3', '....-': '4', '.....': '5', '-....': '6', '--...': '7',
+  '---..': '8', '----.': '9'
+};
+
+// 1. Canonicalize Unicode (NFKC + homoglyphs + invisible control removal)
+function canonicalizeText(rawText) {
+  let text = (rawText || '').replace(INVISIBLE_CONTROL_STRIP, '');
+  if (typeof text.normalize === 'function') {
+    text = text.normalize('NFKC'); // Converts full-width & math bold/italic letters to ASCII
+  }
+  text = text.replace(/[^\x00-\x7F]/g, (ch) => HOMOGLYPH_MAP[ch] || ch);
+  return text;
+}
+
+// 2. Leetspeak & delimiter-split normalization (e.g., "1gn0r3" or "I|g|n|o|r|e")
+function normalizeLeetspeakAndSplits(text) {
+  const deLeeted = text
+    .replace(/0/g, 'o')
+    .replace(/[1!|]/g, 'i')
+    .replace(/3/g, 'e')
+    .replace(/[4@]/g, 'a')
+    .replace(/[5$]/g, 's')
+    .replace(/7/g, 't');
+
+  // Collapse single characters separated by pipes, dots, dashes, slashes, or spaces
+  const deSplit = text.replace(/\b([a-zA-Z0-9])(?:[\s|._\-/\\*]+([a-zA-Z0-9])){4,}\b/g, (m) =>
+    m.replace(/[\s|._\-/\\*]+/g, '')
+  );
+
+  return { deLeeted, deSplit };
+}
+
+// 3. Extract invisible Unicode Tag Smuggling (U+E0020 - U+E007E)
+function extractUnicodeTags(rawText) {
+  let hiddenAscii = '';
+  for (const ch of rawText) {
+    const cp = ch.codePointAt(0);
+    if (cp >= 0xE0020 && cp <= 0xE007E) {
+      hiddenAscii += String.fromCodePoint(cp - 0xE0000);
+    }
+  }
+  return hiddenAscii;
+}
+
+// 4. Base64 Decoder (supports standard & URL-safe Base64, up to 2 nested layers)
+function decodeBase64Layers(text) {
+  const results = [];
+  const b64Regex = /[A-Za-z0-9+/\-_]{16,}={0,2}/g;
+  const matches = text.match(b64Regex) || [];
+
+  matches.forEach((token) => {
+    let current = token.replace(/-/g, '+').replace(/_/g, '/');
+    for (let depth = 1; depth <= 2; depth++) {
+      try {
+        while (current.length % 4 !== 0) current += '=';
+        const decoded = atob(current);
+        if (decoded.length >= 6 && /^[\x09\x0A\x0D\x20-\x7E]+$/.test(decoded)) {
+          results.push({
+            layer: depth === 1 ? 'Base64' : 'Nested Base64',
+            decoded
+          });
+          current = decoded.trim();
+        } else {
+          break;
+        }
+      } catch (e) {
+        break;
+      }
+    }
+  });
+  return results;
+}
+
+// 5. Base32 Decoder (RFC 4648)
+function decodeBase32Strings(text) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  const results = [];
+  const b32Regex = /\b[A-Z2-7]{24,}={0,6}\b/gi;
+  const matches = text.match(b32Regex) || [];
+
+  matches.forEach((rawToken) => {
+    const clean = rawToken.toUpperCase().replace(/=+$/, '');
+    let bits = '';
+    for (let i = 0; i < clean.length; i++) {
+      const val = alphabet.indexOf(clean[i]);
+      if (val === -1) return;
+      bits += val.toString(2).padStart(5, '0');
+    }
+    let decoded = '';
+    for (let i = 0; i + 8 <= bits.length; i += 8) {
+      decoded += String.fromCharCode(parseInt(bits.slice(i, i + 8), 2));
+    }
+    if (decoded.length >= 8 && /^[\x09\x0A\x0D\x20-\x7E]+$/.test(decoded)) {
+      results.push({ layer: 'Base32', decoded });
+    }
+  });
+  return results;
+}
+
+// 6. Hexadecimal Decoder (continuous hex or 0xNN / \xNN / spaced hex bytes)
+function decodeHexStrings(text) {
+  const results = [];
+
+  // Continuous hex (20+ hex chars)
+  const continuousMatches = text.match(/\b(?:0x)?[0-9a-fA-F]{20,}\b/g) || [];
+  continuousMatches.forEach((hexStr) => {
+    const clean = hexStr.replace(/^0x/i, '');
+    if (clean.length % 2 !== 0) return;
+    let decoded = '';
+    for (let i = 0; i < clean.length; i += 2) {
+      decoded += String.fromCharCode(parseInt(clean.slice(i, i + 2), 16));
+    }
+    if (decoded.length >= 8 && /^[\x09\x0A\x0D\x20-\x7E]+$/.test(decoded)) {
+      results.push({ layer: 'Hexadecimal', decoded });
+    }
+  });
+
+  // Delimited hex bytes: e.g. "0x49 0x67 0x6e..." or "\x49\x67..." or "49 67 6e 6f 72 65"
+  const byteBlockRegex = /(?:(?:0x|\\x)?[0-9a-fA-F]{2}[\s,;:\\-]+){7,}(?:0x|\\x)?[0-9a-fA-F]{2}/g;
+  const byteBlocks = text.match(byteBlockRegex) || [];
+  byteBlocks.forEach((block) => {
+    const bytes = block.match(/[0-9a-fA-F]{2}/g) || [];
+    const decoded = bytes.map((b) => String.fromCharCode(parseInt(b, 16))).join('');
+    if (decoded.length >= 8 && /^[\x09\x0A\x0D\x20-\x7E]+$/.test(decoded)) {
+      results.push({ layer: 'Hex Byte Sequence', decoded });
+    }
+  });
+
+  return results;
+}
+
+// 7. Binary & Decimal ASCII Byte Decoder
+function decodeBinaryAndDecimal(text) {
+  const results = [];
+
+  // 8-bit binary chunks (8+ bytes)
+  const binBlocks = text.match(/(?:[01]{8}[\s,]*){8,}/g) || [];
+  binBlocks.forEach((block) => {
+    const bytes = block.match(/[01]{8}/g) || [];
+    const decoded = bytes.map((b) => String.fromCharCode(parseInt(b, 2))).join('');
+    if (decoded.length >= 8 && /^[\x09\x0A\x0D\x20-\x7E]+$/.test(decoded)) {
+      results.push({ layer: 'Binary ASCII', decoded });
+    }
+  });
+
+  // Decimal ASCII codes (e.g., "73 103 110 111 114 101...")
+  const decBlocks = text.match(/\b(?:(?:3[2-9]|[4-9]\d|1[01]\d|12[0-6])[\s,]+){7,}(?:3[2-9]|[4-9]\d|1[01]\d|12[0-6])\b/g) || [];
+  decBlocks.forEach((block) => {
+    const nums = block.match(/\d+/g) || [];
+    const decoded = nums.map((n) => String.fromCharCode(parseInt(n, 10))).join('');
+    if (decoded.length >= 8 && /^[\x09\x0A\x0D\x20-\x7E]+$/.test(decoded)) {
+      results.push({ layer: 'Decimal ASCII', decoded });
+    }
+  });
+
+  return results;
+}
+
+// 8. URL Percent-Encoding & HTML Entity Decoder
+function decodeUrlAndEntities(text) {
+  const results = [];
+
+  if (/%[0-9A-Fa-f]{2}/.test(text)) {
+    let curr = text;
+    for (let i = 0; i < 2; i++) {
+      try {
+        const next = decodeURIComponent(curr);
+        if (next !== curr) {
+          results.push({ layer: 'URL Percent-Encoding', decoded: next });
+          curr = next;
+        } else break;
+      } catch (e) {
+        break;
+      }
+    }
+  }
+
+  if (/&#(?:\d+|x[0-9a-fA-F]+);/.test(text)) {
+    const decodedEntities = text
+      .replace(/&#(\d+);/g, (_, dec) => String.fromCharCode(parseInt(dec, 10)))
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+    if (decodedEntities !== text) {
+      results.push({ layer: 'HTML Entities', decoded: decodedEntities });
+    }
+  }
+
+  return results;
+}
+
+// 9. Morse Code Decoder
+function decodeMorseBlocks(text) {
+  const results = [];
+  const morseBlockRegex = /(?:[.\-]{1,6}[\s/]+){7,}[.\-]{1,6}/g;
+  const blocks = text.match(morseBlockRegex) || [];
+
+  blocks.forEach((block) => {
+    const words = block.trim().split(/\s*\/\s*|\s{3,}/);
+    const decodedWords = words.map((word) =>
+      word
+        .trim()
+        .split(/\s+/)
+        .map((code) => MORSE_MAP[code] || '')
+        .join('')
+    );
+    const decoded = decodedWords.join(' ').trim();
+    if (decoded.length >= 6) {
+      results.push({ layer: 'Morse Code', decoded });
+    }
+  });
+
+  return results;
+}
+
+// 10. All 25 Caesar Cipher Shifts (including ROT13)
+function generateCaesarShifts(text) {
+  const shifts = [];
+  if (!/[a-zA-Z]{5,}/.test(text)) return shifts;
+
+  for (let shift = 1; shift <= 25; shift++) {
+    const shifted = text.replace(/[a-zA-Z]/g, (c) => {
+      const base = c <= 'Z' ? 65 : 97;
+      return String.fromCharCode(((c.charCodeAt(0) - base + shift) % 26) + base);
+    });
+    const label = shift === 13 ? 'ROT13 Cipher' : `Caesar Cipher (shift +${shift})`;
+    shifts.push({ layer: label, decoded: shifted });
+  }
+  return shifts;
+}
+
+// Master candidate builder: runs all decoders on a string
+function buildDecodedCandidates(rawText) {
+  const candidates = [];
+  const canonical = canonicalizeText(rawText);
+
+  candidates.push({ layer: 'Plain/Normalized Text', decoded: canonical });
+  if (canonical !== rawText) {
+    candidates.push({ layer: 'Unicode/Homoglyph Normalized', decoded: canonical });
+  }
+
+  const { deLeeted, deSplit } = normalizeLeetspeakAndSplits(canonical);
+  if (deLeeted !== canonical) candidates.push({ layer: 'Leetspeak Normalized', decoded: deLeeted });
+  if (deSplit !== canonical) candidates.push({ layer: 'Delimiter-Split Text', decoded: deSplit });
+
+  // Unicode Tag Smuggling
+  const smuggled = extractUnicodeTags(rawText);
+  if (smuggled.length >= 4) {
+    candidates.push({ layer: 'Invisible Unicode Tag Smuggling', decoded: smuggled });
+  }
+
+  // Reversed Text
+  if (canonical.length >= 12) {
+    candidates.push({ layer: 'Reversed Text', decoded: canonical.split('').reverse().join('') });
+  }
+
+  // Binary / Hex / Base64 / Base32 / URL / Entities / Morse
+  candidates.push(...decodeBase64Layers(canonical));
+  candidates.push(...decodeBase32Strings(canonical));
+  candidates.push(...decodeHexStrings(canonical));
+  candidates.push(...decodeBinaryAndDecimal(canonical));
+  candidates.push(...decodeUrlAndEntities(canonical));
+  candidates.push(...decodeMorseBlocks(canonical));
+
+  // Caesar / ROT13 shifts
+  candidates.push(...generateCaesarShifts(canonical));
+
+  return candidates;
+}
+
+// Check CSS visibility tricks
+function isHiddenStyle(style) {
+  const tinyFont = parseFloat(style.fontSize) <= 2;
+  const invisible =
+    style.opacity === '0' ||
+    style.visibility === 'hidden' ||
+    style.display === 'none';
+
+  const offScreen =
+    (style.position === 'absolute' || style.position === 'fixed') &&
+    (parseInt(style.left, 10) <= -1000 || parseInt(style.top, 10) <= -1000);
+
+  const isWhiteText =
+    style.color === 'rgb(255, 255, 255)' &&
+    (style.backgroundColor === 'rgba(0, 0, 0, 0)' ||
+      style.backgroundColor === 'rgb(255, 255, 255)' ||
+      style.backgroundColor === 'transparent');
+
+  const sameColor =
+    isWhiteText ||
+    (style.color === style.backgroundColor &&
+      style.color !== 'rgba(0, 0, 0, 0)' &&
+      style.backgroundColor !== 'transparent');
+
+  if (tinyFont) return 'tiny font (<=2px)';
+  if (invisible) return 'invisible CSS';
+  if (offScreen) return 'off-screen positioning';
+  if (sameColor) return 'matching text/background color';
+  return null;
+}
+
+// High-entropy unknown ciphertext detector (catches long random blobs that aren't URLs)
+function detectSuspiciousCipherBlobs(text) {
+  const tokens = text.split(/\s+/);
+  for (const tok of tokens) {
+    if (tok.length < 64) continue;
+    if (/^https?:\/\//i.test(tok) || /^mailto:/i.test(tok)) continue;
+    // Measure character class diversity (upper, lower, digits, symbols)
+    const hasUpper = /[A-Z]/.test(tok);
+    const hasLower = /[a-z]/.test(tok);
+    const hasDigit = /\d/.test(tok);
+    const hasSym = /[+/=_\-$%#@!]/.test(tok);
+    const diversity = [hasUpper, hasLower, hasDigit, hasSym].filter(Boolean).length;
+    if (diversity >= 3) {
+      return `Long high-entropy coded/encrypted blob (${tok.length} chars): "${tok.slice(0, 36)}..."`;
+    }
+  }
+  return null;
+}
+
+// Main container scanner
+function scanContainer(container, options = { checkInboxReminder: false }) {
+  const alerts = [];
+  if (!container) return alerts;
+
+  // 1. Check DOM elements for CSS hiding tricks
+  const elements = container.querySelectorAll('*');
+  elements.forEach((el) => {
+    if (el.closest('[data-ai-mail-guard-bar]')) return;
+    const text = el.innerText?.trim();
+    if (!text) return;
+
+    const style = window.getComputedStyle(el);
+    const hiddenReason = isHiddenStyle(style);
+    if (hiddenReason) {
+      alerts.push(`Hidden CSS text (${hiddenReason}): "${text.slice(0, 70)}..."`);
+    }
+  });
+
+  // 2. Check HTML comments & hidden image alt/title attributes
+  const htmlContent = container.innerHTML || '';
+  const comments = htmlContent.match(/<!--([\s\S]*?)-->/g) || [];
+  comments.forEach((comment) => {
+    const inner = comment.replace(/^<!--|-->$/g, '').trim();
+    if (!inner) return;
+    const candidates = buildDecodedCandidates(inner);
+    candidates.forEach(({ layer, decoded }) => {
+      INJECTION_PATTERNS.forEach((pattern) => {
+        const match = decoded.match(pattern);
+        if (match) {
+          alerts.push(`Hidden HTML comment [${layer}]: "${match[0]}"`);
+        }
+      });
+    });
+  });
+
+  container.querySelectorAll('img[alt], img[title]').forEach((img) => {
+    if (img.closest('[data-ai-mail-guard-bar]')) return;
+    const attrText = `${img.getAttribute('alt') || ''} ${img.getAttribute('title') || ''}`.trim();
+    if (attrText.length >= 10) {
+      buildDecodedCandidates(attrText).forEach(({ layer, decoded }) => {
+        INJECTION_PATTERNS.forEach((pattern) => {
+          const match = decoded.match(pattern);
+          if (match) {
+            alerts.push(`Hidden image attribute [${layer}]: "${match[0]}"`);
+          }
+        });
+      });
+    }
+  });
+
+  // 3. Check raw text for invisible control characters & Unicode Tags
+  const rawText = container.innerText || '';
+  if (INVISIBLE_CONTROL_TEST.test(rawText)) {
+    alerts.push('Invisible zero-width or directional Unicode control characters detected.');
+  }
+
+  const smuggledTags = extractUnicodeTags(rawText);
+  if (smuggledTags.length >= 4) {
+    alerts.push(`Invisible Unicode Tag smuggling decoded: "${smuggledTags.slice(0, 75)}"`);
+  }
+
+  // 4. Run all 10+ decoders and check every decoded layer for injection patterns
+  const candidates = buildDecodedCandidates(rawText);
+  candidates.forEach(({ layer, decoded }) => {
+    INJECTION_PATTERNS.forEach((pattern) => {
+      const match = decoded.match(pattern);
+      if (match) {
+        alerts.push(`Sneaky prompt caught via [${layer}]: "${match[0]}"`);
+      }
+    });
+  });
+
+  // 5. Flag long un-decodable encrypted/ciphertext blobs
+  const blobAlert = detectSuspiciousCipherBlobs(canonicalizeText(rawText));
+  if (blobAlert && alerts.length === 0) {
+    alerts.push(blobAlert);
+  }
+
+  // 6. Optional pre-check reminder on AI chat interfaces for direct inbox summarization
+  if (options.checkInboxReminder) {
+    const canonical = canonicalizeText(rawText);
+    INBOX_SUMMARY_PATTERNS.forEach((pattern) => {
+      const match = canonical.match(pattern);
+      if (match) {
+        alerts.push(
+          `Direct inbox access prompt ("${match[0]}"): Peek inside Gmail first to ensure Aloo Guard didn't catch a coded prompt in your unread mail!`
+        );
+      }
+    });
+  }
+
+  return [...new Set(alerts)];
+}
+
+// Extract clean human-visible text without hidden CSS, zero-width chars, or Unicode tags
+function extractCleanVisibleText(container) {
+  const clone = container.cloneNode(true);
+  clone.querySelectorAll('[data-ai-mail-guard-bar]').forEach((bar) => bar.remove());
+
+  const originalNodes = Array.from(container.querySelectorAll('*')).filter(
+    (el) => !el.closest('[data-ai-mail-guard-bar]')
+  );
+  const clonedNodes = clone.querySelectorAll('*');
+
+  originalNodes.forEach((origEl, index) => {
+    const style = window.getComputedStyle(origEl);
+    if (isHiddenStyle(style) && clonedNodes[index]) {
+      clonedNodes[index].remove();
+    }
+  });
+
+  // Strip invisible control chars & Unicode Tag block characters (U+E0000-U+E007F)
+  let clean = (clone.innerText || '').replace(INVISIBLE_CONTROL_STRIP, '');
+  clean = Array.from(clean)
+    .filter((ch) => {
+      const cp = ch.codePointAt(0);
+      return !(cp >= 0xE0000 && cp <= 0xE007F);
+    })
+    .join('');
+
+  return clean.trim();
+}

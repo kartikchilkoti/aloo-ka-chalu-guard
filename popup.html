@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    body {
+      width: 300px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 15px;
+      margin: 0;
+      background: linear-gradient(180deg, #fffdf7 0%, #f9f1de 100%);
+      color: #4a2c0f;
+    }
+    .mascot-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      background: #ffffff;
+      border: 1.5px solid #e6c697;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(139, 87, 32, 0.08);
+    }
+    .title-wrap h3 {
+      margin: 0;
+      font-size: 15.5px;
+      color: #7c4511;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .version {
+      font-size: 10px;
+      color: #8c5822;
+      background: #f6e7cb;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 700;
+    }
+    .subtitle {
+      font-size: 11px;
+      color: #8c6239;
+      margin-top: 2px;
+    }
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      margin-bottom: 9px;
+    }
+    .active {
+      background: #e3f5e6;
+      color: #1e6b2b;
+      border: 1px solid #b7e1be;
+    }
+    .paused {
+      background: #fde8e6;
+      color: #b71c1c;
+      border: 1px solid #f5c2be;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+    .chip {
+      font-size: 10px;
+      background: #fff6e5;
+      border: 1px solid #e2be89;
+      color: #6e4114;
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+    p {
+      font-size: 11.5px;
+      color: #5c3d1e;
+      line-height: 1.42;
+      margin: 0 0 10px;
+      background: rgba(255, 255, 255, 0.8);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px dashed #d9b37c;
+    }
+    .sandbox {
+      background: #ffffff;
+      border: 1px solid #e6c697;
+      border-radius: 10px;
+      padding: 8px;
+      margin-bottom: 10px;
+    }
+    .sandbox-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #7c4511;
+      margin-bottom: 5px;
+      display: block;
+    }
+    textarea {
+      width: 100%;
+      box-sizing: border-box;
+      height: 46px;
+      border: 1px solid #d9b37c;
+      border-radius: 6px;
+      padding: 5px 7px;
+      font-size: 11px;
+      font-family: monospace;
+      resize: none;
+      color: #3e2723;
+      background: #fffdf9;
+    }
+    .sandbox-actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .btn-small {
+      flex: 1;
+      padding: 6px;
+      font-size: 11px;
+      border-radius: 7px;
+      background: #7c4511;
+    }
+    .sandbox-result {
+      margin-top: 6px;
+      font-size: 11px;
+      line-height: 1.35;
+      display: none;
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+    .res-safe {
+      background: #e3f5e6;
+      color: #1e6b2b;
+    }
+    .res-threat {
+      background: #fde8e6;
+      color: #b71c1c;
+      font-weight: 600;
+    }
+    button {
+      width: 100%;
+      padding: 9px;
+      border: none;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #d98a2b 0%, #b56814 100%);
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(181, 104, 20, 0.25);
+    }
+    button:hover {
+      opacity: 0.94;
+    }
+    button.resume-mode {
+      background: linear-gradient(135deg, #2e7d32 0%, #1b5e20 100%);
+    }
+  </style>
+</head>
+<body>
+  <div class="mascot-card">
+    <svg width="46" height="46" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <rect x="47" y="10" width="6" height="14" rx="3" fill="#4CAF50" stroke="#2E7D32" stroke-width="2"/>
+      <ellipse cx="40" cy="12" rx="10" ry="5" transform="rotate(-22 40 12)" fill="#66BB6A" stroke="#2E7D32" stroke-width="2"/>
+      <ellipse cx="60" cy="12" rx="10" ry="5" transform="rotate(22 60 12)" fill="#66BB6A" stroke="#2E7D32" stroke-width="2"/>
+      <ellipse cx="50" cy="55" rx="32" ry="36" fill="#E2A75E" stroke="#734318" stroke-width="4"/>
+      <ellipse cx="36" cy="36" rx="8" ry="5" transform="rotate(-25 36 36)" fill="#F5CFA0" opacity="0.75"/>
+      <circle cx="28" cy="64" r="2.5" fill="#B87B38"/>
+      <circle cx="70" cy="42" r="2.3" fill="#B87B38"/>
+      <circle cx="39" cy="50" r="3.8" fill="#3E2723"/>
+      <circle cx="61" cy="50" r="3.8" fill="#3E2723"/>
+      <circle cx="40.2" cy="48.8" r="1.3" fill="#FFFFFF"/>
+      <circle cx="62.2" cy="48.8" r="1.3" fill="#FFFFFF"/>
+      <ellipse cx="31" cy="57" rx="4.5" ry="2.8" fill="#F28B82" opacity="0.85"/>
+      <ellipse cx="69" cy="57" rx="4.5" ry="2.8" fill="#F28B82" opacity="0.85"/>
+      <path d="M 44 57 Q 50 64 56 57" stroke="#3E2723" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M 74 62 L 89 67 L 89 79 C 89 87 74 94 74 94 C 74 94 59 87 59 79 L 59 67 Z" fill="#1A73E8" stroke="#FFFFFF" stroke-width="2.5"/>
+      <path d="M 68 78 L 72 82 L 81 73" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+    <div class="title-wrap">
+      <h3>Aloo Guard <span class="version">v2.0</span></h3>
+      <div class="subtitle">Deep Decoder Mail Patrol</div>
+    </div>
+  </div>
+
+  <span id="statusBadge" class="status active">🥔 Fresh & Guarding</span>
+
+  <div class="chips">
+    <span class="chip">Base64/32</span>
+    <span class="chip">Hex/Bin</span>
+    <span class="chip">Caesar/ROT13</span>
+    <span class="chip">Morse</span>
+    <span class="chip">Unicode Tags</span>
+    <span class="chip">Homoglyphs</span>
+    <span class="chip">HTML/CSS</span>
+  </div>
+
+  <p id="statusDesc">Aloo Kachaloo v2.0 cracks 12+ hidden encodings & ciphers in Gmail and guards Gemini, ChatGPT & Claude.</p>
+
+  <div class="sandbox">
+    <span class="sandbox-label">🔍 Test Coded Text Live:</span>
+    <textarea id="testInput" placeholder="Paste Base64, Hex, ROT13, Morse, Unicode tags..."></textarea>
+    <div class="sandbox-actions">
+      <button id="scanTestBtn" class="btn-small" type="button">🥔 Scan Code</button>
+    </div>
+    <div id="testResult" class="sandbox-result"></div>
+  </div>
+
+  <button id="toggleBtn" type="button">😴 Put Aloo to Sleep</button>
+
+  <script src="scanner.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

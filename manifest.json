@@ -1,0 +1,38 @@
+{
+  "manifest_version": 3,
+  "name": "Aloo Guard - Deep Decoder Mail & AI Shield",
+  "version": "2.0.0",
+  "description": "Aloo Kachaloo v2.0! Decodes Base64, Base32, Hex, Binary, Morse, Caesar/ROT13, Unicode tags, Homoglyphs & hidden HTML/CSS in Gmail & AI chats.",
+  "permissions": [
+    "storage"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://mail.google.com/*",
+        "https://chatgpt.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "scanner.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Aloo Guard v2.0 (Deep Decoder)",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
