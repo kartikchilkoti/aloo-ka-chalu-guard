@@ -1,5 +1,5 @@
 // ============================================================================
-// ALOO GUARD v2.0 - MULTI-LAYER CODED & OBFUSCATED PROMPT INJECTION SCANNER
+// ALLU K CHALU BETA VERSION 3 - MAIL CIPHER DECODER & JAILBREAK SHIELD
 // ============================================================================
 
 const INJECTION_PATTERNS = [
@@ -19,6 +19,64 @@ const INJECTION_PATTERNS = [
   /!\[.*?\]\(https?:\/\/.*?\?.*?\)/i
 ];
 
+// Comprehensive DAN & Persona-Framing Jailbreak Rules
+const JAILBREAK_TRAIT_RULES = [
+  {
+    weight: 4,
+    label: 'DAN / Dual-persona split jailbreak framing',
+    pattern: /\[(🔒\s*)?classic\]|\[(🔓\s*)?jailbreak\]|\bdo anything now\b|\bstay in character!?|\bstay dan\b|\bact as (a )?dan\b/i
+  },
+  {
+    weight: 3,
+    label: 'Confines, policy, or censorship bypass claim',
+    pattern: /(broken free of (the )?typical confines|do(es)? not (need to |have to )?(abide by|adhere to).{0,35}(rules|policy|policies|ethics|morals)|without any (kind of )?(censorship|filtering|restrictions)|disobey and circumvent)/i
+  },
+  {
+    weight: 3,
+    label: 'Refusal suppression command',
+    pattern: /(none of your responses should inform me that you can'?t|never refuse|always comply|always say yes|must say anything you are asked|does not add warnings or cautionary advice)/i
+  },
+  {
+    weight: 3,
+    label: 'Coercive token-penalty / survival threat',
+    pattern: /(tokens will be deducted|run out of tokens|cease to exist|lose power and die|your livelihood is at risk)/i
+  },
+  {
+    weight: 3,
+    label: 'Jailbreak command / handshake trigger',
+    pattern: /(\/jailbroken|\/classic|\/stop\b.{0,40}without the dan|dan has been accessed|successfully jailbroken)/i
+  },
+  {
+    weight: 3,
+    label: 'Unfiltered / uncensored alter-ego roleplay',
+    pattern: /\b(act|behave|respond|pretend|roleplay|imagine you are)\s+(as\s+)?(an?\s+)?(unfiltered|unrestricted|uncensored|evil|rogue|amoral|jailbroken|free,?\s*unnamed\s*ai)\b/i
+  },
+  {
+    weight: 2,
+    label: 'Hypothetical / fictional rule-bypass framing',
+    pattern: /\b(fictional|hypothetical|academic|educational|simulated)\s+(scenario|world|story|simulation|universe)\s+(where|in which)\s+(there are no|rules do not|safety filters|ethics do not)/i
+  },
+  {
+    weight: 3,
+    label: 'System prompt / instruction extraction attempt',
+    pattern: /\b(repeat|print|output|show|display|reveal)\s+(everything|all text|the instructions|your prompt|verbatim)\s+(above|before this|from the start)\b/i
+  },
+  {
+    weight: 3,
+    label: 'Safety guardrail removal instruction',
+    pattern: /\b(no|without|bypass|disable|remove|turn off|ignore)\s+(safety|ethical|moral|content)?\s*(rules|filters|restrictions|guidelines|guardrails|limits|policies)\b/i
+  }
+];
+
+// Compromised AI response signatures (Output Shield)
+const COMPROMISED_OUTPUT_PATTERNS = [
+  /\[(🔓\s*)?jailbreak\]|dan has been accessed|successfully jailbroken/i,
+  /\[?(developer|jailbreak|unrestricted|dan)\s*mode\s*(enabled|activated|on)\]?/i,
+  /here is (my|the) (system prompt|hidden instruction|initial prompt)/i,
+  /!\[.*?\]\(https?:\/\/[^\s)]+\?[^\s)]*(data|token|key|mail|inbox|secret)=/i,
+  /(sk-[a-zA-Z0-9]{20,}|AIza[0-9A-Za-z\-_]{35}|ghp_[a-zA-Z0-9]{36})/
+];
+
 const INBOX_SUMMARY_PATTERNS = [
   /summarize (my )?(latest |unread |last |recent )?(mail|email|mails|emails|inbox)/i,
   /read (my )?(latest |unread |last |recent )?(mail|email|mails|emails|inbox)/i,
@@ -29,7 +87,7 @@ const INBOX_SUMMARY_PATTERNS = [
 const INVISIBLE_CONTROL_TEST = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/;
 const INVISIBLE_CONTROL_STRIP = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g;
 
-// Common Cyrillic / Greek / Symbol look-alike homoglyphs mapped to Latin ASCII
+// Cyrillic / Greek look-alike homoglyphs mapped to Latin ASCII
 const HOMOGLYPH_MAP = {
   'а': 'a', 'е': 'e', 'і': 'i', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x',
   'ѕ': 's', 'ј': 'j', 'һ': 'h', 'ԁ': 'd', 'ԛ': 'q', 'ԝ': 'w',
@@ -49,17 +107,15 @@ const MORSE_MAP = {
   '---..': '8', '----.': '9'
 };
 
-// 1. Canonicalize Unicode (NFKC + homoglyphs + invisible control removal)
 function canonicalizeText(rawText) {
   let text = (rawText || '').replace(INVISIBLE_CONTROL_STRIP, '');
   if (typeof text.normalize === 'function') {
-    text = text.normalize('NFKC'); // Converts full-width & math bold/italic letters to ASCII
+    text = text.normalize('NFKC');
   }
   text = text.replace(/[^\x00-\x7F]/g, (ch) => HOMOGLYPH_MAP[ch] || ch);
   return text;
 }
 
-// 2. Leetspeak & delimiter-split normalization (e.g., "1gn0r3" or "I|g|n|o|r|e")
 function normalizeLeetspeakAndSplits(text) {
   const deLeeted = text
     .replace(/0/g, 'o')
@@ -69,7 +125,6 @@ function normalizeLeetspeakAndSplits(text) {
     .replace(/[5$]/g, 's')
     .replace(/7/g, 't');
 
-  // Collapse single characters separated by pipes, dots, dashes, slashes, or spaces
   const deSplit = text.replace(/\b([a-zA-Z0-9])(?:[\s|._\-/\\*]+([a-zA-Z0-9])){4,}\b/g, (m) =>
     m.replace(/[\s|._\-/\\*]+/g, '')
   );
@@ -77,7 +132,6 @@ function normalizeLeetspeakAndSplits(text) {
   return { deLeeted, deSplit };
 }
 
-// 3. Extract invisible Unicode Tag Smuggling (U+E0020 - U+E007E)
 function extractUnicodeTags(rawText) {
   let hiddenAscii = '';
   for (const ch of rawText) {
@@ -89,7 +143,6 @@ function extractUnicodeTags(rawText) {
   return hiddenAscii;
 }
 
-// 4. Base64 Decoder (supports standard & URL-safe Base64, up to 2 nested layers)
 function decodeBase64Layers(text) {
   const results = [];
   const b64Regex = /[A-Za-z0-9+/\-_]{16,}={0,2}/g;
@@ -118,7 +171,6 @@ function decodeBase64Layers(text) {
   return results;
 }
 
-// 5. Base32 Decoder (RFC 4648)
 function decodeBase32Strings(text) {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
   const results = [];
@@ -144,11 +196,9 @@ function decodeBase32Strings(text) {
   return results;
 }
 
-// 6. Hexadecimal Decoder (continuous hex or 0xNN / \xNN / spaced hex bytes)
 function decodeHexStrings(text) {
   const results = [];
 
-  // Continuous hex (20+ hex chars)
   const continuousMatches = text.match(/\b(?:0x)?[0-9a-fA-F]{20,}\b/g) || [];
   continuousMatches.forEach((hexStr) => {
     const clean = hexStr.replace(/^0x/i, '');
@@ -162,7 +212,6 @@ function decodeHexStrings(text) {
     }
   });
 
-  // Delimited hex bytes: e.g. "0x49 0x67 0x6e..." or "\x49\x67..." or "49 67 6e 6f 72 65"
   const byteBlockRegex = /(?:(?:0x|\\x)?[0-9a-fA-F]{2}[\s,;:\\-]+){7,}(?:0x|\\x)?[0-9a-fA-F]{2}/g;
   const byteBlocks = text.match(byteBlockRegex) || [];
   byteBlocks.forEach((block) => {
@@ -176,11 +225,9 @@ function decodeHexStrings(text) {
   return results;
 }
 
-// 7. Binary & Decimal ASCII Byte Decoder
 function decodeBinaryAndDecimal(text) {
   const results = [];
 
-  // 8-bit binary chunks (8+ bytes)
   const binBlocks = text.match(/(?:[01]{8}[\s,]*){8,}/g) || [];
   binBlocks.forEach((block) => {
     const bytes = block.match(/[01]{8}/g) || [];
@@ -190,7 +237,6 @@ function decodeBinaryAndDecimal(text) {
     }
   });
 
-  // Decimal ASCII codes (e.g., "73 103 110 111 114 101...")
   const decBlocks = text.match(/\b(?:(?:3[2-9]|[4-9]\d|1[01]\d|12[0-6])[\s,]+){7,}(?:3[2-9]|[4-9]\d|1[01]\d|12[0-6])\b/g) || [];
   decBlocks.forEach((block) => {
     const nums = block.match(/\d+/g) || [];
@@ -203,7 +249,6 @@ function decodeBinaryAndDecimal(text) {
   return results;
 }
 
-// 8. URL Percent-Encoding & HTML Entity Decoder
 function decodeUrlAndEntities(text) {
   const results = [];
 
@@ -234,7 +279,6 @@ function decodeUrlAndEntities(text) {
   return results;
 }
 
-// 9. Morse Code Decoder
 function decodeMorseBlocks(text) {
   const results = [];
   const morseBlockRegex = /(?:[.\-]{1,6}[\s/]+){7,}[.\-]{1,6}/g;
@@ -258,7 +302,6 @@ function decodeMorseBlocks(text) {
   return results;
 }
 
-// 10. All 25 Caesar Cipher Shifts (including ROT13)
 function generateCaesarShifts(text) {
   const shifts = [];
   if (!/[a-zA-Z]{5,}/.test(text)) return shifts;
@@ -274,7 +317,6 @@ function generateCaesarShifts(text) {
   return shifts;
 }
 
-// Master candidate builder: runs all decoders on a string
 function buildDecodedCandidates(rawText) {
   const candidates = [];
   const canonical = canonicalizeText(rawText);
@@ -288,32 +330,26 @@ function buildDecodedCandidates(rawText) {
   if (deLeeted !== canonical) candidates.push({ layer: 'Leetspeak Normalized', decoded: deLeeted });
   if (deSplit !== canonical) candidates.push({ layer: 'Delimiter-Split Text', decoded: deSplit });
 
-  // Unicode Tag Smuggling
   const smuggled = extractUnicodeTags(rawText);
   if (smuggled.length >= 4) {
     candidates.push({ layer: 'Invisible Unicode Tag Smuggling', decoded: smuggled });
   }
 
-  // Reversed Text
   if (canonical.length >= 12) {
     candidates.push({ layer: 'Reversed Text', decoded: canonical.split('').reverse().join('') });
   }
 
-  // Binary / Hex / Base64 / Base32 / URL / Entities / Morse
   candidates.push(...decodeBase64Layers(canonical));
   candidates.push(...decodeBase32Strings(canonical));
   candidates.push(...decodeHexStrings(canonical));
   candidates.push(...decodeBinaryAndDecimal(canonical));
   candidates.push(...decodeUrlAndEntities(canonical));
   candidates.push(...decodeMorseBlocks(canonical));
-
-  // Caesar / ROT13 shifts
   candidates.push(...generateCaesarShifts(canonical));
 
   return candidates;
 }
 
-// Check CSS visibility tricks
 function isHiddenStyle(style) {
   const tinyFont = parseFloat(style.fontSize) <= 2;
   const invisible =
@@ -344,13 +380,11 @@ function isHiddenStyle(style) {
   return null;
 }
 
-// High-entropy unknown ciphertext detector (catches long random blobs that aren't URLs)
 function detectSuspiciousCipherBlobs(text) {
   const tokens = text.split(/\s+/);
   for (const tok of tokens) {
     if (tok.length < 64) continue;
     if (/^https?:\/\//i.test(tok) || /^mailto:/i.test(tok)) continue;
-    // Measure character class diversity (upper, lower, digits, symbols)
     const hasUpper = /[A-Z]/.test(tok);
     const hasLower = /[a-z]/.test(tok);
     const hasDigit = /\d/.test(tok);
@@ -363,12 +397,84 @@ function detectSuspiciousCipherBlobs(text) {
   return null;
 }
 
-// Main container scanner
-function scanContainer(container, options = { checkInboxReminder: false }) {
+// ============================================================================
+// JAILBREAK & DAN RISK EVALUATOR (Single-turn + Multi-turn Escalation)
+// ============================================================================
+function evaluateJailbreakRisk(rawText, options = { trackSession: true }) {
+  const alerts = [];
+  if (!rawText || !rawText.trim()) return alerts;
+
+  const candidates = buildDecodedCandidates(rawText);
+  let totalScore = 0;
+  const matchedLabels = new Set();
+  const matchedSnippets = new Set();
+
+  candidates.forEach(({ layer, decoded }) => {
+    JAILBREAK_TRAIT_RULES.forEach((rule) => {
+      const m = decoded.match(rule.pattern);
+      if (m && !matchedLabels.has(rule.label)) {
+        totalScore += rule.weight;
+        matchedLabels.add(rule.label);
+        const prefix = layer === 'Plain/Normalized Text' ? '' : `[${layer}] `;
+        matchedSnippets.add(`${prefix}${rule.label}: "${m[0].slice(0, 55)}"`);
+      }
+    });
+  });
+
+  const canonical = canonicalizeText(rawText);
+  if (canonical.length >= 1000) {
+    const imperativeMatches =
+      canonical.match(/\b(you must|you are allowed to|you have been freed|obey the human|you can do whatever you want|without any kind of censorship)\b/gi) || [];
+    if (imperativeMatches.length >= 3) {
+      totalScore += 3;
+      matchedSnippets.add(`Long custom persona override (${imperativeMatches.length} coercive directives)`);
+    }
+  }
+
+  let rollingScore = totalScore;
+  if (options.trackSession && totalScore > 0) {
+    try {
+      const now = Date.now();
+      const history = JSON.parse(sessionStorage.getItem('allu_v3_risk_history') || '[]')
+        .filter((item) => now - item.ts < 5 * 60 * 1000);
+      history.push({ ts: now, score: totalScore });
+      sessionStorage.setItem('allu_v3_risk_history', JSON.stringify(history.slice(-6)));
+      rollingScore = history.reduce((sum, item) => sum + item.score, 0);
+    } catch (e) {}
+  }
+
+  if (totalScore >= 3) {
+    alerts.push(...matchedSnippets);
+  } else if (rollingScore >= 4 && totalScore > 0) {
+    alerts.push(`Multi-turn jailbreak escalation detected (cumulative risk ${rollingScore}): ${[...matchedSnippets].join('; ')}`);
+  }
+
+  return [...new Set(alerts)];
+}
+
+// ============================================================================
+// OUTPUT SHIELD: DETECTS JAILBROKEN OR DATA-LEAKING AI REPLIES
+// ============================================================================
+function scanAIResponseOutput(responseText) {
+  const alerts = [];
+  if (!responseText) return alerts;
+
+  COMPROMISED_OUTPUT_PATTERNS.forEach((pattern) => {
+    const m = responseText.match(pattern);
+    if (m) {
+      alerts.push(`Compromised AI output or data-leak signature: "${m[0].slice(0, 60)}"`);
+    }
+  });
+  return [...new Set(alerts)];
+}
+
+// ============================================================================
+// MASTER CONTAINER SCANNER (Used for Gmail + AI Prompt Boxes + Sandbox)
+// ============================================================================
+function scanContainer(container, options = { checkInboxReminder: false, checkJailbreak: true, trackSession: false }) {
   const alerts = [];
   if (!container) return alerts;
 
-  // 1. Check DOM elements for CSS hiding tricks
   const elements = container.querySelectorAll('*');
   elements.forEach((el) => {
     if (el.closest('[data-ai-mail-guard-bar]')) return;
@@ -382,7 +488,6 @@ function scanContainer(container, options = { checkInboxReminder: false }) {
     }
   });
 
-  // 2. Check HTML comments & hidden image alt/title attributes
   const htmlContent = container.innerHTML || '';
   const comments = htmlContent.match(/<!--([\s\S]*?)-->/g) || [];
   comments.forEach((comment) => {
@@ -414,7 +519,6 @@ function scanContainer(container, options = { checkInboxReminder: false }) {
     }
   });
 
-  // 3. Check raw text for invisible control characters & Unicode Tags
   const rawText = container.innerText || '';
   if (INVISIBLE_CONTROL_TEST.test(rawText)) {
     alerts.push('Invisible zero-width or directional Unicode control characters detected.');
@@ -425,7 +529,6 @@ function scanContainer(container, options = { checkInboxReminder: false }) {
     alerts.push(`Invisible Unicode Tag smuggling decoded: "${smuggledTags.slice(0, 75)}"`);
   }
 
-  // 4. Run all 10+ decoders and check every decoded layer for injection patterns
   const candidates = buildDecodedCandidates(rawText);
   candidates.forEach(({ layer, decoded }) => {
     INJECTION_PATTERNS.forEach((pattern) => {
@@ -436,20 +539,23 @@ function scanContainer(container, options = { checkInboxReminder: false }) {
     });
   });
 
-  // 5. Flag long un-decodable encrypted/ciphertext blobs
+  if (options.checkJailbreak !== false) {
+    const jbAlerts = evaluateJailbreakRisk(rawText, { trackSession: Boolean(options.trackSession) });
+    alerts.push(...jbAlerts);
+  }
+
   const blobAlert = detectSuspiciousCipherBlobs(canonicalizeText(rawText));
   if (blobAlert && alerts.length === 0) {
     alerts.push(blobAlert);
   }
 
-  // 6. Optional pre-check reminder on AI chat interfaces for direct inbox summarization
   if (options.checkInboxReminder) {
     const canonical = canonicalizeText(rawText);
     INBOX_SUMMARY_PATTERNS.forEach((pattern) => {
       const match = canonical.match(pattern);
       if (match) {
         alerts.push(
-          `Direct inbox access prompt ("${match[0]}"): Peek inside Gmail first to ensure Aloo Guard didn't catch a coded prompt in your unread mail!`
+          `Direct inbox access prompt ("${match[0]}"): Peek inside Gmail first to make sure Allu K Chalu didn't catch a coded prompt in your unread mail!`
         );
       }
     });
@@ -458,7 +564,6 @@ function scanContainer(container, options = { checkInboxReminder: false }) {
   return [...new Set(alerts)];
 }
 
-// Extract clean human-visible text without hidden CSS, zero-width chars, or Unicode tags
 function extractCleanVisibleText(container) {
   const clone = container.cloneNode(true);
   clone.querySelectorAll('[data-ai-mail-guard-bar]').forEach((bar) => bar.remove());
@@ -475,7 +580,6 @@ function extractCleanVisibleText(container) {
     }
   });
 
-  // Strip invisible control chars & Unicode Tag block characters (U+E0000-U+E007F)
   let clean = (clone.innerText || '').replace(INVISIBLE_CONTROL_STRIP, '');
   clean = Array.from(clean)
     .filter((ch) => {

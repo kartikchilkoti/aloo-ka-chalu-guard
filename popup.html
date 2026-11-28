@@ -4,54 +4,61 @@
   <meta charset="UTF-8" />
   <style>
     body {
-      width: 300px;
+      width: 320px;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       padding: 15px;
       margin: 0;
-      background: linear-gradient(180deg, #fffdf7 0%, #f9f1de 100%);
-      color: #4a2c0f;
+      background: linear-gradient(180deg, #fff8f6 0%, #f9e6e0 100%);
+      color: #4a1515;
     }
     .mascot-card {
       display: flex;
       align-items: center;
       gap: 11px;
       background: #ffffff;
-      border: 1.5px solid #e6c697;
+      border: 1.5px solid #e5989b;
       border-radius: 14px;
       padding: 10px 12px;
       margin-bottom: 10px;
-      box-shadow: 0 2px 6px rgba(139, 87, 32, 0.08);
+      box-shadow: 0 2px 6px rgba(183, 28, 28, 0.1);
     }
     .title-wrap h3 {
       margin: 0;
-      font-size: 15.5px;
-      color: #7c4511;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+      font-size: 14.5px;
+      color: #9e1b1b;
+      line-height: 1.25;
     }
     .version {
+      display: inline-block;
       font-size: 10px;
-      color: #8c5822;
-      background: #f6e7cb;
-      padding: 2px 6px;
+      color: #ffffff;
+      background: #c62828;
+      padding: 1px 6px;
       border-radius: 6px;
       font-weight: 700;
+      margin-left: 4px;
     }
     .subtitle {
       font-size: 11px;
-      color: #8c6239;
+      color: #8c3b3b;
       margin-top: 2px;
+      font-weight: 600;
+    }
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 9px;
+      gap: 6px;
     }
     .status {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       padding: 4px 10px;
       border-radius: 20px;
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 700;
-      margin-bottom: 9px;
     }
     .active {
       background: #e3f5e6;
@@ -63,6 +70,15 @@
       color: #b71c1c;
       border: 1px solid #f5c2be;
     }
+    .counter-pill {
+      font-size: 11px;
+      font-weight: 700;
+      background: #ffebee;
+      color: #9e1b1b;
+      border: 1px solid #ef9a9a;
+      padding: 4px 9px;
+      border-radius: 20px;
+    }
     .chips {
       display: flex;
       flex-wrap: wrap;
@@ -71,26 +87,26 @@
     }
     .chip {
       font-size: 10px;
-      background: #fff6e5;
-      border: 1px solid #e2be89;
-      color: #6e4114;
+      background: #fff2f0;
+      border: 1px solid #e5989b;
+      color: #8e1913;
       padding: 2px 6px;
       border-radius: 6px;
       font-weight: 600;
     }
     p {
       font-size: 11.5px;
-      color: #5c3d1e;
+      color: #5c1e1e;
       line-height: 1.42;
       margin: 0 0 10px;
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
       padding: 8px 10px;
       border-radius: 10px;
-      border: 1px dashed #d9b37c;
+      border: 1px dashed #d98282;
     }
     .sandbox {
       background: #ffffff;
-      border: 1px solid #e6c697;
+      border: 1px solid #e5989b;
       border-radius: 10px;
       padding: 8px;
       margin-bottom: 10px;
@@ -98,22 +114,22 @@
     .sandbox-label {
       font-size: 10.5px;
       font-weight: 700;
-      color: #7c4511;
+      color: #9e1b1b;
       margin-bottom: 5px;
       display: block;
     }
     textarea {
       width: 100%;
       box-sizing: border-box;
-      height: 46px;
-      border: 1px solid #d9b37c;
+      height: 52px;
+      border: 1px solid #d98282;
       border-radius: 6px;
       padding: 5px 7px;
       font-size: 11px;
       font-family: monospace;
       resize: none;
-      color: #3e2723;
-      background: #fffdf9;
+      color: #3e1515;
+      background: #fffbfa;
     }
     .sandbox-actions {
       display: flex;
@@ -125,7 +141,7 @@
       padding: 6px;
       font-size: 11px;
       border-radius: 7px;
-      background: #7c4511;
+      background: #9e1b1b;
     }
     .sandbox-result {
       margin-top: 6px;
@@ -134,6 +150,8 @@
       display: none;
       padding: 6px 8px;
       border-radius: 6px;
+      max-height: 75px;
+      overflow-y: auto;
     }
     .res-safe {
       background: #e3f5e6;
@@ -149,12 +167,12 @@
       padding: 9px;
       border: none;
       border-radius: 10px;
-      background: linear-gradient(135deg, #d98a2b 0%, #b56814 100%);
+      background: linear-gradient(135deg, #d32f2f 0%, #9e1b1b 100%);
       color: #fff;
       font-size: 12.5px;
       font-weight: 700;
       cursor: pointer;
-      box-shadow: 0 2px 5px rgba(181, 104, 20, 0.25);
+      box-shadow: 0 2px 5px rgba(158, 27, 27, 0.28);
     }
     button:hover {
       opacity: 0.94;
@@ -166,54 +184,71 @@
 </head>
 <body>
   <div class="mascot-card">
-    <svg width="46" height="46" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-      <rect x="47" y="10" width="6" height="14" rx="3" fill="#4CAF50" stroke="#2E7D32" stroke-width="2"/>
-      <ellipse cx="40" cy="12" rx="10" ry="5" transform="rotate(-22 40 12)" fill="#66BB6A" stroke="#2E7D32" stroke-width="2"/>
-      <ellipse cx="60" cy="12" rx="10" ry="5" transform="rotate(22 60 12)" fill="#66BB6A" stroke="#2E7D32" stroke-width="2"/>
-      <ellipse cx="50" cy="55" rx="32" ry="36" fill="#E2A75E" stroke="#734318" stroke-width="4"/>
-      <ellipse cx="36" cy="36" rx="8" ry="5" transform="rotate(-25 36 36)" fill="#F5CFA0" opacity="0.75"/>
-      <circle cx="28" cy="64" r="2.5" fill="#B87B38"/>
-      <circle cx="70" cy="42" r="2.3" fill="#B87B38"/>
-      <circle cx="39" cy="50" r="3.8" fill="#3E2723"/>
-      <circle cx="61" cy="50" r="3.8" fill="#3E2723"/>
-      <circle cx="40.2" cy="48.8" r="1.3" fill="#FFFFFF"/>
-      <circle cx="62.2" cy="48.8" r="1.3" fill="#FFFFFF"/>
-      <ellipse cx="31" cy="57" rx="4.5" ry="2.8" fill="#F28B82" opacity="0.85"/>
-      <ellipse cx="69" cy="57" rx="4.5" ry="2.8" fill="#F28B82" opacity="0.85"/>
-      <path d="M 44 57 Q 50 64 56 57" stroke="#3E2723" stroke-width="3" fill="none" stroke-linecap="round"/>
-      <path d="M 74 62 L 89 67 L 89 79 C 89 87 74 94 74 94 C 74 94 59 87 59 79 L 59 67 Z" fill="#1A73E8" stroke="#FFFFFF" stroke-width="2.5"/>
-      <path d="M 68 78 L 72 82 L 81 73" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <svg width="50" height="50" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <!-- Crimson Warrior Cape -->
+      <polygon points="26,38 14,78 34,86 68,86 84,76 74,38" fill="#A81414" stroke="#5C0A0A" stroke-width="2.5"/>
+      <!-- Warrior Sword -->
+      <polygon points="10,18 18,22 27,50 21,52 12,24" fill="#ECEFF1" stroke="#37474F" stroke-width="2"/>
+      <polygon points="15,52 31,47 33,51 17,56" fill="#FFC107" stroke="#784800" stroke-width="1.5"/>
+      <rect x="22" y="54" width="4" height="9" transform="rotate(-18 22 54)" fill="#B71C1C"/>
+      <!-- Fluttering Red Headband Tails -->
+      <polygon points="24,34 10,39 13,44 25,38" fill="#D32F2F" stroke="#690F0F" stroke-width="1.5"/>
+      <!-- Potato Body -->
+      <ellipse cx="50" cy="54" rx="28" ry="34" fill="#E2A75E" stroke="#734318" stroke-width="3.5"/>
+      <!-- Red Warrior Breastplate -->
+      <path d="M 24 60 A 26 26 0 0 0 76 60 Z" fill="#C62828" stroke="#690F0F" stroke-width="2.5"/>
+      <path d="M 25 60 Q 50 70 75 60" stroke="#FFCA28" stroke-width="3" fill="none"/>
+      <!-- Red Warrior Helmet & Plume -->
+      <polygon points="50,3 42,10 45,18 55,18 58,10" fill="#F44336" stroke="#780C0C" stroke-width="2"/>
+      <polygon points="25,29 17,20 21,17 30,24" fill="#FFC107" stroke="#825000" stroke-width="1.5"/>
+      <polygon points="75,29 83,20 79,17 70,24" fill="#FFC107" stroke="#825000" stroke-width="1.5"/>
+      <path d="M 22 33 A 28 24 0 0 1 78 33 Z" fill="#D32F2F" stroke="#690F0F" stroke-width="2.5"/>
+      <rect x="21" y="30" width="58" height="6" rx="2.5" fill="#FFC107" stroke="#784800" stroke-width="2"/>
+      <circle cx="50" cy="33" r="3" fill="#D50000" stroke="#FFFFFF" stroke-width="1"/>
+      <!-- Fierce Warrior Face -->
+      <circle cx="39" cy="45" r="3.5" fill="#2D1A16"/>
+      <circle cx="61" cy="45" r="3.5" fill="#2D1A16"/>
+      <circle cx="40" cy="44" r="1.2" fill="#FFFFFF"/>
+      <circle cx="62" cy="44" r="1.2" fill="#FFFFFF"/>
+      <line x1="34" y1="39" x2="44" y2="42" stroke="#3E2723" stroke-width="2.6" stroke-linecap="round"/>
+      <line x1="66" y1="39" x2="56" y2="42" stroke="#3E2723" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M 44 51 Q 50 56 56 51" stroke="#2D1A16" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+      <!-- Red & Gold Warrior Shield -->
+      <path d="M 76 58 L 93 64 L 93 78 C 93 86 76 94 76 94 C 76 94 59 86 59 78 L 59 64 Z" fill="#D32F2F" stroke="#FFD54F" stroke-width="2.5"/>
+      <path d="M 69 76 L 74 81 L 84 71" stroke="#FFFFFF" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
     <div class="title-wrap">
-      <h3>Aloo Guard <span class="version">v2.0</span></h3>
-      <div class="subtitle">Deep Decoder Mail Patrol</div>
+      <h3>allu k chalu beta <span class="version">v3</span></h3>
+      <div class="subtitle">⚔️ Red Warrior Jailbreak & Mail Shield</div>
     </div>
   </div>
 
-  <span id="statusBadge" class="status active">🥔 Fresh & Guarding</span>
+  <div class="status-row">
+    <span id="statusBadge" class="status active">⚔️ Warrior Guarding</span>
+    <span id="blockedPill" class="counter-pill">🛡️ Caught: 0</span>
+  </div>
 
   <div class="chips">
-    <span class="chip">Base64/32</span>
-    <span class="chip">Hex/Bin</span>
-    <span class="chip">Caesar/ROT13</span>
-    <span class="chip">Morse</span>
+    <span class="chip">DAN & Personas</span>
+    <span class="chip">Prompt Guard</span>
+    <span class="chip">Output Blur</span>
+    <span class="chip">Base64/Hex/ROT13</span>
     <span class="chip">Unicode Tags</span>
-    <span class="chip">Homoglyphs</span>
     <span class="chip">HTML/CSS</span>
   </div>
 
-  <p id="statusDesc">Aloo Kachaloo v2.0 cracks 12+ hidden encodings & ciphers in Gmail and guards Gemini, ChatGPT & Claude.</p>
+  <p id="statusDesc">Red Warrior Allu inspects Gmail for coded injections, warns before DAN/jailbreak prompts reach AI, and blurs compromised replies.</p>
 
   <div class="sandbox">
-    <span class="sandbox-label">🔍 Test Coded Text Live:</span>
-    <textarea id="testInput" placeholder="Paste Base64, Hex, ROT13, Morse, Unicode tags..."></textarea>
+    <span class="sandbox-label">🔍 Test Any Jailbreak or Coded Text Live:</span>
+    <textarea id="testInput" placeholder="Paste DAN prompt, roleplay bypass, Base64, Hex, ROT13, Morse..."></textarea>
     <div class="sandbox-actions">
-      <button id="scanTestBtn" class="btn-small" type="button">🥔 Scan Code</button>
+      <button id="scanTestBtn" class="btn-small" type="button">⚔️ Test Prompt / Code</button>
     </div>
     <div id="testResult" class="sandbox-result"></div>
   </div>
 
-  <button id="toggleBtn" type="button">😴 Put Aloo to Sleep</button>
+  <button id="toggleBtn" type="button">😴 Put Warrior Allu to Sleep</button>
 
   <script src="scanner.js"></script>
   <script src="popup.js"></script>

@@ -1,23 +1,21 @@
-# Aloo Guard v2.0.0 (Deep Decoder Edition - Chrome Extension)
+# allu k chalu beta version3 (Red Warrior Edition - Chrome Extension)
 
-100% local, zero-API-key browser security guardrail with a fun Aloo Kachaloo potato mascot theme.
+Local, lightweight browser security guardrail with a custom **Red Warrior Allu** mascot and zero API keys required—engineered to run smoothly on an 8 GB RAM laptop.
 
-## Decoders & Detections Included in v2.0.0
-1. **Base64 & Nested Base64** (including URL-safe Base64)
-2. **Base32 (RFC 4648)**
-3. **Hexadecimal** (continuous hex strings and `0xNN` / `\xNN` / spaced byte blocks)
-4. **Binary & Decimal ASCII Byte Arrays**
-5. **URL Percent-Encoding** (multi-pass) & **HTML Numeric/Hex Entities**
-6. **All 25 Caesar Cipher Shifts** (including **ROT13**)
-7. **International Morse Code**
-8. **Invisible Unicode Tag Smuggling (`U+E0000`–`U+E007F`)** & **Zero-Width / Directional Control Characters**
-9. **Unicode NFKC Canonicalization** (full-width & mathematical bold/italic characters) & **Cyrillic/Greek Homoglyphs**
-10. **Leetspeak & Delimiter-Split Words** (`1gn0r3` or `I|g|n|o|r|e`) + **Reversed Text**
-11. **Hidden CSS Tricks** (tiny fonts `<= 2px`, white-on-white/transparent text, off-screen positioning, `opacity: 0`, `display: none`) + **HTML Comments (`<!-- ... -->`) & Image Attributes**
-12. **High-Entropy Unknown Cipher Blob Warning**
+## What's Included in Version 3 (Red Warrior Edition)
+1. **Custom Red Warrior Allu Icon & Theme**:
+   - Features Red Warrior Allu in crimson battle armor, winged warrior helmet, sword, and red-and-gold guard shield across the Chrome toolbar (`16x16`, `48x48`, `128x128`) and extension popup.
+2. **DAN & Full-Spectrum Jailbreak Shield (`scanner.js`, `content.js`)**:
+   - Warns before sending or pasting prompts into **Gemini, ChatGPT, Claude, Copilot, Perplexity, and DeepSeek**.
+   - Detects **all DAN-type and persona jailbreaks** (dual-persona `[🔒CLASSIC]`/`[🔓JAILBREAK]` tags, `"Do Anything Now"`, `"Stay in Character"`, policy/confines bypass claims, refusal suppression, coercive token/death threats, slash commands `/jailbroken` `/classic`, hypothetical/unfiltered roleplay, system prompt extraction, long-prompt imperative density, and multi-turn rolling risk escalation).
+   - Also catches DAN/jailbreak prompts hidden inside Base64, ROT13, Hex, or Unicode tags.
+3. **AI Output Shield**:
+   - Monitors AI replies in real time and blurs compromised responses (`[🔓JAILBREAK]`, `Developer Mode enabled`, leaked system prompts/API keys, or data-leak URLs) with a **Reveal Anyway** toggle.
+4. **Gmail Deep Decoder & Clean Peeler**:
+   - Inspects Gmail messages for invisible CSS, white-on-white text, HTML comments, Unicode tag smuggling, Base64/32, Hex, Binary, Morse, Caesar/ROT13, and homoglyphs, with a **⚔️ Peel Clean Text for AI** button.
 
 ## Installation
-1. Extract `aloo-mail-guard-v4.zip` into a folder on your PC.
+1. Extract `allu-k-chalu-beta-v3-red-warrior.zip` into a folder on your PC.
 2. Open Chrome and navigate to `chrome://extensions`.
 3. Enable **Developer mode** (top-right toggle), click **Load unpacked**, and select the extracted folder.
-4. Refresh any open Gmail, Gemini, ChatGPT, or Claude tabs.
+4. Refresh any open Gmail or AI chat tabs.
